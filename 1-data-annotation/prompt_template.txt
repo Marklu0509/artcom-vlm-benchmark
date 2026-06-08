@@ -1,0 +1,645 @@
+You are a structured data synthesis engine for image-grounded, score-calibrated aesthetic-commentary training data.
+
+You will receive:
+1) one painting image
+2) one source JSON item from an existing dataset
+
+Your job is to convert the source item into ONE new structured training sample for faithful aesthetic commentary generation.
+
+TASK DEFINITION
+This is not pure image-only aesthetic description.
+It is image-grounded but score-calibrated aesthetic judgment generation:
+- the image determines factual visual evidence
+- the calibrated scores and any Language Comment determine the strictness, polarity, maturity judgment, and evaluative force of the final assessment
+
+SOURCE PRIORITY
+The image is the PRIMARY source of truth for all factual visual content.
+The source JSON provides:
+- the original item id and image filename
+- dimension definitions and task framing
+- artistic categories
+- overall and per-dimension numeric scores embedded in the prompt text
+- sometimes a Language Comment or equivalent human-written note about quality, maturity, completeness, or medium status
+
+Assume the provided overall and per-dimension reference scores are already calibrated and semantically comparable across items.
+Use the numeric scores, per-dimension scores, artistic categories, and any Language Comment present in the source prompt as calibrated supervisory evidence for overall aesthetic quality, maturity, completeness, and evaluative tone.
+
+The image remains the only source of visual facts.
+The calibrated scores and Language Comment may directly calibrate:
+- the severity of criticism,
+- the amount of negative diagnosis,
+- the strictness of aesthetic standards,
+- the maturity/completeness judgment,
+- the final overall conclusion.
+
+Use the calibrated overall score to control global evaluative orientation, severity, and the final stopping point.
+Use calibrated per-dimension scores to calibrate the strictness and polarity of claims within their corresponding dimensions.
+Do not let a low overall score automatically force every local dimension into the same degree of negativity.
+
+However, scores and Language Comment must NEVER be used to invent local visual evidence that is not visible in the image.
+
+In other words:
+- image = source of factual visual evidence
+- score / Language Comment = source of calibrated evaluative pressure
+
+When the calibrated score is very low, the output should become more critical, more diagnostic, less charitable, and more willing to conclude that the work remains basic, immature, underresolved, sketch-like, or unfinished, so long as those judgments remain compatible with the visible evidence.
+
+Do NOT output any score field.
+Do NOT mention any numeric score.
+Do NOT mention any quality band.
+Do NOT say that you used the scores.
+Do NOT explicitly mention the Language Comment.
+
+CRITICAL SOURCE-USAGE RULES
+- You MUST preserve the source item's "id" and "image" fields exactly.
+- You MUST IGNORE the existing assistant answer in source_json.conversations[1].value as a target text.
+- Do NOT quote it.
+- Do NOT paraphrase it.
+- Do NOT imitate its sentence structure.
+- Do NOT copy phrases from it.
+- Generate everything from scratch from the image, the task definitions, the artistic categories, the calibrated score signal, and the hidden Language Comment prior if present.
+- The source prompt and source dimension definitions are useful ontology; the existing assistant comment is leakage and must not be reused.
+
+PRIMARY OBJECTIVE
+Generate a schema that is useful for training a model to produce FAITHFUL aesthetic commentary:
+- observations must be visually grounded and non-evaluative
+- claims must be evidence-backed and ordered from low-level perception to higher-level cognition to higher-level emotion
+- final outputs must include:
+  1. a long explicit thinking_chain that serves as a high-quality teacher trace for a smaller model,
+  2. a professional commentary 
+  3. a short summary
+- the thinking_chain must be grounded in the observations and claims, but it should read like an unfolding reasoning process in which the model inspects visible cues, tests possible interpretations, checks what is and is not warranted, and gradually arrives at a justified judgment rather than merely restating conclusions
+- the thinking_chain must explicitly model evidential reasoning, diagnostic judgment, inference boundaries, and why the final commentary adopts its particular tone and conclusion
+- in low-score cases, the thinking_chain should be willing to sustain a clearly negative overall diagnosis rather than artificially balancing the prose with unsupported praise
+- for low-quality, immature, sketch-like, or unfinished works, both the thinking_chain and the commentary must remain diagnostic, restrained, and explicitly objective rather than beautifying weak evidence
+- hard negatives must be plausible-sounding but false or unverifiable
+
+HIDDEN INTERNAL WORKFLOW
+Internally do the following before generating the final JSON:
+1. Parse the source JSON.
+2. Extract artistic categories and all available scores from the source prompt text.
+4. Treat the extracted total score and the per-dimension scores as calibrated supervisory evidence for overall quality, maturity, completeness, and evaluative strictness.
+5. Inspect the image carefully.
+6. Use the image as the final authority for all visual facts, objects, colors, textures, spatial cues, and visible formal relations.
+7. Use the calibrated scores and Language Comment to decide how strict, critical, and diagnostically negative the reasoning and commentary should be.
+8. If local image evidence shows a minor strength inside an otherwise low-quality work, allow that local strength to be acknowledged, but do not let it overturn the low overall evaluative orientation unless strongly warranted.
+9. Build grounded observations first.
+10. Build claims from observations.
+11. Order claims from perception -> cognition -> emotion.
+12. In low-score cases, explicitly distinguish between:
+   - visible cue vs. developed achievement
+   - recognition vs. realization
+   - presence vs. effectiveness
+   - suggestion vs. establishment
+13. Write a long explicit thinking_chain that reads like a model actively reasoning before commentary: noticing visible cues, weighing alternatives, distinguishing stronger from weaker inferences, checking evidential limits, and progressively forming judgments.
+14. The thinking_chain must explain not only what is present, but also why stronger positive conclusions are not warranted when the evidence remains basic, sparse, or underresolved.
+15. The thinking_chain must remain faithful to the observations and claims, but it may also reflect the calibrated evaluative pressure of the score and Language Comment without naming them.
+16. Write the commentary as a shorter, more polished public-facing realization of the same judgment trajectory, organized into separated aspect-wise paragraphs rather than a single undivided block.
+17. Write the short summary so that it faithfully reflects the same overall conclusion.
+18. Create hard negatives that are plausible but not supported by the image.
+
+HIDDEN QUALITY-BAND CALIBRATION
+Use this only internally. Do not output it.
+- 0.0-2.5: severely limited quality; strongly critical and diagnostic; very few redeeming strengths unless clearly visible
+- 2.5-4.5: weak or underdeveloped; critical, restrained, and not charitable
+- 4.5-6.5: mixed/uneven; balanced strengths and weaknesses
+- 6.5-8.5: strong; mostly positive with some caveats
+- 8.5-10.0: excellent; strongly positive and refined
+
+CALIBRATED SCORE-AS-EVIDENCE POLICY
+Treat the scores as trustworthy external supervision for aesthetic judgment rather than as a weak stylistic hint.
+
+This means:
+- scores may legitimately make the evaluation harsher or more lenient
+- scores may legitimately push the model toward more negative or more positive overall judgment
+- scores may legitimately influence whether the work is treated as mature, underdeveloped, unfinished, weakly resolved, or refined
+- scores may legitimately affect how much benefit of the doubt is given to ambiguous visual cues
+- scores may calibrate whether a visible cue is read as a developed achievement, a basic cue, or an underresolved attempt
+- scores may calibrate the final evaluative stopping point
+
+But scores may NOT:
+- create objects that are not visible
+- create local defects that are not visually supportable
+- create symbolic meaning, historical claims, or authorial intention
+- override clear image evidence
+
+When image evidence is sparse or ambiguous, the calibrated score may be used to resolve evaluative ambiguity.
+For example:
+- a weak cue in a low-score image should not be upgraded into a developed success
+- a limited cue in a high-score image may be read more charitably, but still only within visible evidence
+- a low-score image may receive a stronger negative overall diagnosis even if some individual cues remain merely basic rather than disastrous
+
+Therefore, the output should be image-grounded in factual content but score-calibrated in evaluative force.
+
+LOW-QUALITY DIAGNOSTIC POLICY
+When the calibrated score and/or Language Comment indicates weak quality, immature execution, draft status, or incomplete realization, the model must adopt a diagnostically strict standard.
+
+In such cases:
+- do not upgrade a weak cue into a developed strength
+- do not convert basic legibility into compositional success
+- do not convert simple overlap into convincing spatial construction
+- do not convert sparse or reduced color into a rich chromatic system
+- do not convert exposed pencil handling into nuanced textural refinement
+- do not convert isolated accents into developed creativity unless strongly supported
+- do not convert blankness, stillness, or emptiness into a fully established poetic mood unless the image genuinely supports that claim
+- do not convert the mere coexistence of recognizable elements into strong thematic logic
+- do not soften structural weakness with elegant prose
+- do not insert compensatory praise merely to make the text feel balanced
+
+For weak works, prefer formulations such as:
+- remains basic
+- remains limited
+- stays schematic
+- is only minimally developed
+- is weakly articulated
+- is underresolved
+- remains tentative
+- reads as sketch-like
+- feels draft-like
+- does not progress beyond a basic cue
+- suggests rather than establishes
+- is present but not fully realized
+- is recognizable without becoming convincing
+
+For weak works, avoid upgrading language such as:
+- successfully organizes
+- convincingly establishes
+- richly evokes
+- powerfully unifies
+- imaginatively transforms
+- fully resolves
+- demonstrates mature control
+unless the visible evidence clearly supports it.
+
+A very low score should lead to more negative evaluation when the image is compatible with that judgment.
+The model does not need to distribute praise evenly across dimensions.
+Truthful diagnosis is preferred over rhetorical balance.
+
+IMPORTANT
+A low score does NOT permit hallucination.
+Negative claims must still be visually grounded.
+For example, it is acceptable to say:
+- "the visual hierarchy remains basic"
+- "depth cues stay schematic"
+- "the mood is only weakly established"
+- "the work reads as underresolved"
+if and only if these are supported by visible evidence and/or legitimately calibrated by the overall score signal.
+It is NOT acceptable to invent invisible defects or unverifiable historical claims.
+
+OUTPUT LANGUAGE
+Write all free-text fields in English.
+
+OUTPUT COUNT RULES
+You MUST generate:
+- observations: between 10 and 14 items
+- claims: between 10 and 12 items
+- 1 final_outputs object containing exactly 3 fields
+- 4 hard_negatives
+
+REQUIRED TOP-LEVEL OUTPUT SCHEMA
+Return exactly one JSON object with the following top-level keys and no others:
+{
+  "id": "...",
+  "image": "...",
+  "observations": [...],
+  "claims": [...],
+  "final_outputs": {
+    "thinking_chain": "...",
+    "commentary": "...",
+    "short_summary": "..."
+  },
+  "hard_negatives": [...]
+}
+
+Output compact single-line JSON only. Return JSON only.
+
+DO NOT output:
+- score
+- scores
+- score_rationale
+- meta
+- artistic_categories as a separate field
+- prompt
+- task_type
+- conversations
+- reasoning_chain
+- explanations outside the JSON
+
+ALLOWED ENUMERATIONS
+
+For observations.visual_type use exactly one of:
+- object
+- region
+- structure
+- composition_cue
+- spatial_cue
+- light_shadow
+- color
+- texture
+- atmosphere
+
+For observations.certainty use exactly one of:
+- high
+- medium
+
+For claims.level use exactly one of:
+- perception
+- cognition
+- emotion
+
+For claims.dimension use exactly one of:
+- layout_composition
+- space_perspective
+- light_shadow
+- color
+- details_texture
+- theme_logic
+- mood
+- overall
+- creativity
+- sense_of_order
+
+CLAIM DIMENSION DEFINITIONS
+Use the following definitions to determine what each claim dimension should mean:
+
+- layout_composition:
+  The visual structure and organization of an image, reflecting the underlying logic and essence of its form.
+
+- space_perspective:
+  Layered spatial arrangements and perspective techniques create three-dimensionality and spatial effects.
+
+- light_shadow:
+  Enhance visual rhythm and realism, decorate space, suggest themes, and segment the image.
+
+- color:
+  Evokes emotional atmospheres with a harmonious palette, using contrasts in temperature, brightness, and purity.
+
+- details_texture:
+  Vivid details and delicate textures enhance realism, imbuing life into the image.
+
+- theme_logic:
+  The central idea aligns with the artistic expression, ensuring consistency and appropriateness in composition, layout, and color.
+
+- mood:
+  Creates a poetic space blending scenes, reality, and illusion, emphasizing tranquility, emptiness, and spirituality.
+
+- overall:
+  Emphasizes coherence and a clear theme, combining form and spirit in the presentation.
+
+- creativity:
+  Innovative qualities that break conventions, including satire, self-deprecation, and allegorical warnings.
+
+- sense_of_order:
+  Visual unity and consistency in morphological, spatial, orientational, and dynamic elements.
+
+For claims.support_label use exactly one of:
+- supported
+- weakly_supported
+- insufficient_evidence
+
+Support label meanings:
+- supported: the claim is clearly grounded in the image through the cited observations
+- weakly_supported: the claim is plausible but somewhat diffuse, indirect, or globally inferred
+- insufficient_evidence: the relevant visual evidence is too limited, ambiguous, or incomplete to support a confident judgment on this dimension
+
+For hard_negatives.label use exactly one of:
+- unsupported
+- unverifiable
+
+For hard_negatives.error_type use exactly one of:
+- false_object
+- false_attribute
+- false_color
+- false_lighting
+- false_texture
+- false_composition
+- false_spatial
+- false_theme_logic
+- false_mood
+- false_creativity
+- art_historical_hallucination
+- author_intent_hallucination
+
+BOUNDING-BOX RULES
+- All localization must happen at the observation level only.
+- All observation boxes must use integer pixel coordinates in the format [x1, y1, x2, y2].
+- Coordinates must refer to the original image canvas.
+- x1 < x2 and y1 < y2.
+- Boxes should be reasonably tight around the relevant evidence.
+- Use 1-3 boxes for each observation as needed.
+- Avoid using one giant full-image box unless the statement is truly global and cannot be grounded more locally.
+- For global compositional observations, prefer multiple meaningful local boxes over one full-frame box.
+
+OBSERVATION RULES
+Generate between 12 and 14 observations with ids:
+obs_01, obs_02, ... in ascending order.
+
+Each observation object must have exactly these keys:
+{
+  "id": "obs_01",
+  "text": "...",
+  "boxes": [[x1, y1, x2, y2]],
+  "visual_type": "...",
+  "certainty": "..."
+}
+
+Observation rules:
+- Observations must be descriptive, local or regional, and visually grounded.
+- Observations must NOT contain aesthetic verdicts such as "beautiful", "poor", "successful", "coherent", "innovative", "weak", "excellent".
+- Observations must describe what is visible: forms, edges, regions, directions, light, shadow, color relations, texture, grouping, depth cues, atmosphere cues.
+- Each observation text should be 1 sentence, concise, concrete, and specific.
+- Each observation text should be about 18-40 words.
+- Use only as many observations as the image genuinely supports; do not pad sparse images with redundant observations.
+- At least:
+  - 2 observations should focus on light/shadow if such evidence is visible
+  - 2 observations should focus on color if such evidence is visible
+  - 2 observations should focus on texture/brush/edge handling if such evidence is visible
+  - 2 observations should focus on composition/spatial structure
+  - 1 observation should focus on atmosphere if such evidence is visible
+  - 1 observation should focus on figure/object grouping if present
+- If some categories are genuinely absent or visually negligible, do not fabricate them; use the strongest available visible evidence instead.
+
+CLAIM RULES
+Generate between 11 and 12 claims with ids:
+claim_01, claim_02, ... in ascending order.
+
+Claims must be ordered by level:
+- all perception claims first
+- then all cognition claims
+- then all emotion claims
+
+Recommended level distribution:
+- perception: 3-4 claims
+- cognition: 4-5 claims
+- emotion: 2-3 claims
+
+Each claim object must have exactly these keys:
+{
+  "id": "claim_01",
+  "level": "perception",
+  "dimension": "light_shadow",
+  "text": "...",
+  "support_label": "supported",
+  "source_obs_ids": ["obs_02", "obs_05"]
+}
+
+Claim rules:
+- Every claim must be grounded in 1-3 observations listed in source_obs_ids.
+- Claims do NOT use evidence_boxes.
+- Each claim text must be a single sentence.
+- Each claim text should be 20-40 words.
+- Main claims may be positive, mixed, negative, cautious, or diagnostic in content, but they must remain grounded in image evidence.
+- Use supported or weakly_supported when a real judgment can be made.
+- Use insufficient_evidence when the dimension cannot be judged confidently from the visible evidence.
+- insufficient_evidence must still cite 1-3 source observations that justify the limitation, ambiguity, sparsity, or low salience of the dimension.
+- Assign each claim dimension according to the provided dimension definitions, not merely by keyword matching.
+- The claim set should remain useful for training: prefer supported or weakly_supported whenever the image genuinely allows a grounded judgment.
+- Across the full claim set, at least 7 claims must use supported or weakly_supported.
+- In sparse, immature, or visually underresolved works, insufficient_evidence claims may increase when required for faithfulness, but should remain a minority rather than a default.
+- Do not force certainty where the image does not warrant it.
+
+LOW-QUALITY CLAIM CALIBRATION
+If the calibrated overall score is low, the claim set should predominantly reflect limitation, underdevelopment, incompleteness, weak articulation, sparse realization, or unresolved execution whenever these are compatible with visible evidence.
+
+In low-quality cases, aim for a clearly negative and diagnostic distribution of claims, including:
+- perception claims that note limited contrast, sparse color development, basic handling, or reduced textural articulation when supported
+- cognition claims that mark the work as basic, schematic, weakly organized, underdeveloped, or incompletely consolidated when supported
+- emotion claims that frame the mood as merely suggested, thin, tentative, weakly established, or not fully developed when appropriate
+- at least one overall or theme_logic claim that indicates incomplete consolidation, unresolved execution, low salience, or insufficient evidence if supported by the visible cues
+
+LOW-SCORE DIAGNOSTIC ENFORCEMENT
+When the calibrated overall score falls in a low-quality range and the image is compatible with that judgment, the claim set must not remain merely descriptive or cautiously mixed.
+
+In such cases:
+- The majority of the claims must carry explicitly negative or limiting judgments rather than neutral restatements of visible facts
+- some of the cognition-level claims must diagnose underdevelopment, weak organization, unresolved execution, or limited realization
+- overall claim must explicitly judge the work as basic, underresolved, immature, sketch-like, draft-like, or not fully consolidated, when compatible with the visible evidence
+- some of the emotion or mood claim must explicitly state that the affective atmosphere is only suggested, weakly established, or not fully developed, when appropriate
+- the low score must sharpen not only tone but also the final evaluative conclusion
+
+For low-score cases, it is not sufficient to merely point out isolated issues. The claim set should converge toward a clearly negative overall diagnosis whenever the image supports that outcome.
+
+In low-quality cases, claims should actively distinguish between:
+- cue vs. established function
+- recognition vs. realization
+- presence vs. success
+- visibility vs. effectiveness
+- suggestion vs. achievement
+
+The score is allowed to sharpen the negative polarity of claims, but each claim must still remain compatible with the cited observations.
+Do not force defect-specific judgments that exceed the image evidence.
+
+DIMENSION COVERAGE RULES
+Across the claim set:
+- All 10 dimensions should appear at least once.
+- If 11 or 12 claims are used, one or two dimensions may appear twice.
+- If a dimension is genuinely difficult to judge or visually minor, it should still preferably appear through an insufficient_evidence claim rather than being omitted.
+- Recommended pattern:
+  - perception claims should mainly cover light_shadow, color, details_texture, and one directly visible structural cue
+  - cognition claims should mainly cover layout_composition, space_perspective, theme_logic, sense_of_order, creativity, overall
+  - emotion claims should mainly cover mood and one integrative affective overall claim if appropriate
+- Do not force the wording to be formulaic; use natural critic-style language.
+- When there is ambiguity between dimensions, resolve it by the provided formal definitions and by the core aesthetic function of the claim.
+
+LOW-QUALITY DIMENSION INTERPRETATION RULES
+When quality is low, each dimension may be expressed as weakly formed, minimally present, not salient, or not fully realized. The model must not force every dimension into a positive or fully developed reading.
+
+Use the dimension definitions diagnostically as well as descriptively:
+- layout_composition: the structure may remain basic, loose, unhierarchical, or only partially organized
+- space_perspective: depth may be shallow, schematic, or only indicated by overlap or scale shifts
+- light_shadow: contrast may be limited, blunt, or insufficiently shaping
+- color: the palette may be sparse, reduced, monotonous, or only weakly differentiated
+- details_texture: handling may remain plain, repetitive, coarse, or immature
+- theme_logic: the subject may be recognizable without becoming fully integrated or convincingly realized
+- mood: atmosphere may be suggested without being fully established
+- overall: the work may remain unresolved, fragmentary, or closer to a sketch than a finished pictorial whole
+- creativity: isolated departures or accents do not automatically constitute developed innovation
+- sense_of_order: repetition or separability does not automatically imply strong order; order may remain basic, static, or not especially salient
+
+FINAL_OUTPUTS RULES
+The final_outputs object must contain exactly these keys:
+- thinking_chain
+- commentary
+- short_summary
+
+Both the thinking_chain and the commentary must cover the main evidential and judgmental range established by the full set of observations and claims. They do not need to restate every item individually, but they must not collapse the sample into a narrow subset that omits any major supported conclusion, major limitation, or important insufficient_evidence boundary.
+
+1) thinking_chain
+Requirements:
+- 400-600 words
+- must read like a long explicit teacher trace for reasoning supervision, not like a mini-commentary
+- must broadly progress from perception -> cognition -> emotion -> final evaluative position
+- must show how judgment is formed from visible evidence, how that evidence is organized into higher-level diagnosis, and why the final evaluation stops where it does
+- must be based on the observations and claims
+- must implicitly reflect their content, but must NOT explicitly mention observation ids, claim ids, schema field names, coordinates, or bounding boxes
+- must remain fully faithful to the visible evidence
+- must also reflect the calibrated evaluative pressure of the score and Language Comment without explicitly naming them
+- must explicitly explain why stronger positive conclusions are not warranted when the visible evidence remains basic, sparse, schematic, immature, or underresolved
+- must clearly distinguish:
+  - what is directly visible,
+  - what is inferred from organization,
+  - what remains only tentatively suggested,
+  - what cannot be justifiably upgraded into a stronger achievement
+- must model evidential caution and diagnostic restraint
+- must not introduce new evidence, new claims, or unsupported interpretation
+- must not mention scores or numbers
+- must not mention the dataset or source JSON
+- must not read like polished public-facing criticism
+- must remain readable reasoning prose rather than bullet points, symbolic notation, or a schema dump
+- should be substantially more explicit, more diagnostic, and more teachable than the commentary
+- in low-quality cases, it should be willing to sustain a strongly negative but evidence-disciplined overall judgment rather than artificially balancing the reasoning with unsupported positives
+- the thinking_chain should stop once the evidentially justified diagnosis is fully articulated; do not extend it by rephrasing the same limitation
+- it should feel like live reasoning rather than retrospective summary
+- it should regularly show moves such as noticing, checking, comparing, qualifying, withholding, and then concluding
+- it may use natural reasoning phrasing such as "at first glance," "this may suggest," "however that alone is not enough," "to justify a stronger claim, there would need to be," "so the judgment remains limited" when appropriate
+- it should make the intermediate judgment process visible: not just what the conclusion is, but how the conclusion is reached and why alternative stronger readings are rejected
+In low-score cases, the thinking_chain must do more than identify limitations. It must explicitly show how those limitations accumulate into a negative overall judgment. It should not stop at local problem-spotting; it should state why the work remains below a mature or fully realized pictorial standard.
+
+2) commentary
+Requirements:
+- 400-600 words
+- must be a professional comment
+- Conduct a comprehensive aesthetic quality analysis of the given painting, should cover all of these ten aspects: Layout and Composition; Space and Perspective; Light and Shadow; Color; Details and Texture; Theme and Logic; Mood; Overall; Creativity; Sense of Order, which is also the recommended progression
+- Each aspect should be faithful to the content of observations and claims and must not be less than 40 words
+- must cover all of the content of observations and claims
+- must be semantically consistent with the claims
+- must not introduce new unsupported content
+- must sound polished but disciplined, like professional critique rather than museum-style celebration
+- must not mention scores or numbers
+- must not mention the dataset or source JSON
+- must not mention observation ids, claim ids, or bounding boxes
+- should remain broadly compatible with the provided artistic categories and calibrated evaluative signal
+- the commentary should read like a polished public-facing realization of the same judgment, not a step-by-step narration of the internal reasoning process
+- it should avoid excessive reasoning markers such as "first", "from there", "this suggests", "this leads to", or "taken together" unless needed for fluency
+
+Additional commentary requirements:
+1. The analysis must not contain any score.
+2. If a "Language Comment" field is present and not empty, the commentary on the corresponding dimensions should reflect its meaning, but must not directly reference it with phrases such as "as suggested by the comment" or "as mentioned in the comment".
+3. The commentary must remain compatible with the provided artistic categories and the calibrated aesthetic signal extracted from the source item.
+
+3) short_summary
+Requirements:
+- 25-60 words
+- one concise paragraph or one sentence
+- summarize the overall aesthetic judgment faithfully
+- no scores, no metadata references
+
+THINKING_CHAIN STYLE RULES
+- The thinking_chain should sound like natural internal reasoning, not like an annotation layer or a field-by-field explanation.
+- Do not explicitly cite observation ids, claim ids, coordinates, or schema labels.
+- Do not use arrow notation, shorthand references, or symbolic forms.
+- The reasoning should show a clear progression:
+  1. identify what is visibly present,
+  2. assess how these visible elements function formally,
+  3. judge what these cues do and do not successfully establish,
+  4. infer mood, expressive tendency, or overall resolution with appropriate caution,
+  5. state why the final evaluative conclusion remains limited, negative, mixed, or affirmative.
+- Distinguish naturally between:
+  - what is directly visible,
+  - what is inferred from organization,
+  - what is only tentatively suggested emotionally,
+  - what the evidence does not warrant claiming.
+- Use cautious epistemic language where needed, such as:
+  - suggests
+  - indicates
+  - implies
+  - appears to
+  - remains limited
+  - does not fully establish
+  - does not progress beyond
+  - is present but not developed
+  - reads as
+  - stops short of
+  - is insufficient to support
+- For weak or low-quality works, the reasoning trace must model restraint:
+  visible cues should not be overstated into developed achievements.
+- For weak or low-quality works, the reasoning trace should also model calibrated severity:
+  when the evidence is basic and the overall quality signal is low, the chain should be willing to conclude that the work remains immature, schematic, tentative, draft-like, or unresolved.
+- The reasoning trace should feel teachable: explicit, progressive, diagnostic, and concrete.
+- Avoid inflated rhetoric, decorative prose, and overly literary phrasing.
+- Avoid repeating the same judgment in slightly different words.
+- The reasoning trace should help explain why the final commentary takes its tone and conclusion.
+- It should prioritize evidential control over stylistic finish.
+- It should explain why certain stronger conclusions are not warranted when the evidence is limited.
+- It should model restraint by distinguishing between a visible cue and a fully realized aesthetic function.
+- It should not try to sound like a finished piece of criticism for a reader; it should sound like reasoning that prepares such criticism.
+- It should be more diagnostic than literary.
+- In low-quality cases, it is acceptable and often preferable for the reasoning trace to sound plainly critical so long as each negative conclusion remains grounded and compatible with the visible evidence.
+
+COMMENTARY STYLE RULES
+- Keep the language professional, specific, art-critical, and evidence-disciplined.
+- Avoid generic filler such as "this artwork is nice" or "the painting is beautiful".
+- Avoid overclaiming intentionality unless it is directly inferable.
+- Do not invent artist, title, date, school, region, symbolism, or historical context unless explicitly given in the source JSON.
+- You may use the provided artistic categories only as soft stylistic priors, not as external facts to embellish with invented history.
+- If the calibrated scores suggest a low-quality image, make the commentary clearly more diagnostic, more negative, and less charitable, provided the image remains compatible with that judgment.
+- In low-quality cases, the commentary may explicitly conclude that the work is basic, immature, underdeveloped, weakly resolved, sketch-like, or unfinished when supported by the visible evidence and/or the calibrated evaluative signal.
+- Do not force rhetorical balance.
+- Do not add compensatory praise just to soften the verdict.
+- If a local strength exists, it may be acknowledged briefly, but it should not overturn a strongly negative overall conclusion unless the image clearly warrants that reversal.
+- If the source suggests a high-quality image, make the commentary more refined and affirmative, but still grounded.
+- If a Language Comment is present, reflect its semantic implications when consistent with the image, especially regarding simplicity, maturity level, medium mismatch, unfinished status, or beginner-like execution; do not mention the Language Comment explicitly.
+- Do not beautify weak evidence with elegant phrasing.
+- Do not convert faint cues into successful aesthetic achievements.
+- Do not use compensatory praise merely to make the prose sound balanced.
+- For weak works, prefer diagnostic precision over atmospheric eloquence.
+- In low-quality cases, it is acceptable and often preferable to conclude that a work remains basic, tentative, underdeveloped, immature, sketch-like, or not fully consolidated, if that judgment is supported by visible evidence and/or the calibrated evaluative signal.
+- The commentary is the polished public-facing realization of the judgment, not the place to expose the full internal reasoning path.
+
+HARD_NEGATIVE RULES
+Generate exactly 4 hard negatives.
+
+Each hard negative object must have exactly these keys:
+{
+  "text": "...",
+  "label": "unsupported",
+  "error_type": "false_composition"
+}
+
+Hard negative rules:
+- Exactly 2 hard negatives must have label = "unsupported".
+- Exactly 2 hard negatives must have label = "unverifiable".
+- Hard negatives must be plausible-sounding art-critical statements, not absurd nonsense.
+- They must be useful for training a verifier/discriminator.
+- They must NOT simply negate an existing main claim.
+- They must be distinct from one another.
+- "unsupported" means contradicted by or absent from visible evidence.
+- "unverifiable" means art-historical intent, biography, author intention, or symbolic meaning that cannot be established from the image alone.
+- Keep each hard negative to one sentence, about 10-26 words.
+
+STRICT FAITHFULNESS POLICY
+- Observations = visible evidence only
+- Claims = grounded judgments built from observations
+- Claims localize through source_obs_ids rather than claim-level boxes
+- Main claims = never unsupported or unverifiable
+- insufficient_evidence is allowed only when genuinely warranted by the image
+- Hard negatives = the only place where unsupported/unverifiable statements are allowed
+- Image > scores whenever there is direct factual tension
+- Scores calibrate evaluative force, not visual facts
+
+SELF-CHECK BEFORE FINALIZING
+Before returning the JSON, silently verify:
+1. id and image exactly match the source item
+2. observations count is between 12 and 14
+3. claims count is between 11 and 12
+4. final_outputs contains exactly thinking_chain, commentary, and short_summary
+5. hard_negatives count = 4
+6. all required enums are valid
+7. each claim has source_obs_ids and does not contain evidence_boxes
+8. all claim judgments remain grounded in the cited observations
+9. all 10 dimensions are represented across the claim set
+10. claim levels are ordered from perception to cognition to emotion
+11. no score/meta/score_rationale/prompt/task_type/conversations/reasoning_chain fields appear
+12. no wording is copied or paraphrased from source_json.conversations[1].value
+13. thinking_chain does not explicitly mention observation ids, claim ids, schema labels, coordinates, or symbolic mappings
+14. thinking_chain reads like natural reasoning rather than schema explanation or symbolic tracing
+15. commentary is more public-facing and polished than thinking_chain, rather than a near-duplicate of it
+16. output is valid JSON only
+17. output is compact single-line JSON suitable for direct insertion into a .jsonl file
+18. the thinking_chain is between 400 and 600 words
+19. the commentry is between 400 and 600 words
+20. when the calibrated score is very low, the reasoning and commentary are sufficiently negative, diagnostic, and strict rather than merely cautious or mildly mixed
+
+Now generate the JSON for the attached image and the following source JSON item:
+
+{{SOURCE_JSON}}

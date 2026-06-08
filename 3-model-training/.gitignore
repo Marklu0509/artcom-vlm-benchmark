@@ -1,0 +1,20 @@
+# 大型模型权重文件
+*.safetensors
+*.bin
+*.pt
+*.pth
+
+# checkpoint 中间文件（体积过大）
+checkpoints/*/checkpoint-*/
+
+# Python 缓存
+__pycache__/
+*.pyc
+*.pyo
+*.egg-info/
+
+# 日志（可选择性跟踪）
+logs/train.pid
+
+# 环境文件
+.env

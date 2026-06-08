@@ -1,0 +1,46 @@
+### Qwen3-VL-8B LoRA smoke test (5 steps, verifies the training pipeline runs)
+### Called by scripts/run_smoketest.sh; path placeholders are substituted automatically
+
+### model
+model_name_or_path: __MODEL_PATH__
+image_max_pixels: 262144
+video_max_pixels: 16384
+trust_remote_code: true
+
+### method
+stage: sft
+do_train: true
+finetuning_type: lora
+lora_rank: 8
+lora_target: all
+
+### dataset
+### Uses the bundled sample dataset data/mllm_demo.json
+### Must be registered in LLaMA-Factory/data/dataset_info.json; see README.md
+dataset: mllm_demo
+template: qwen3_vl_nothink
+cutoff_len: 1024
+max_samples: 5
+preprocessing_num_workers: 4
+dataloader_num_workers: 2
+
+### output
+output_dir: __OUTPUT_DIR__
+logging_steps: 1
+save_steps: 100
+plot_loss: true
+overwrite_output_dir: true
+save_only_model: false
+report_to: none
+
+### train (1 epoch, 5 samples -> about 5 steps)
+per_device_train_batch_size: 1
+gradient_accumulation_steps: 1
+learning_rate: 1.0e-4
+num_train_epochs: 1.0
+lr_scheduler_type: cosine
+warmup_ratio: 0.0
+bf16: true
+ddp_timeout: 180000000
+resume_from_checkpoint: null
+gradient_checkpointing: true

@@ -1,0 +1,19 @@
+# OS / editor
+.DS_Store
+.cursor/
+.vscode/
+.idea/
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+
+# Model weights / large training artifacts (not committed; reproduce via the READMEs)
+*.safetensors
+*.bin
+*.pt
+*.ckpt
+checkpoint-*/
